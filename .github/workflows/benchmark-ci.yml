@@ -1,0 +1,30 @@
+name: Benchmark Fidelity CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 1 * * 1'
+
+jobs:
+  verify-fidelity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Regenerate fixtures and audit fidelity
+        run: |
+          python3 scripts/generate_fixtures.py
+          python3 scripts/check_pptx_fidelity.py fixtures/ --json-out benchmark_report.json
+          python3 -m unittest discover -s tests -v
+      - name: Upload benchmark report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: fidelity-benchmark-report
+          path: benchmark_report.json
